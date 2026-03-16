@@ -364,7 +364,7 @@
   window.addEventListener('resize', resize);
 })();
 
-// Простая обработка логина
+// ИСПРАВЛЕННАЯ функция логина — теперь перекидывает в чат
 function handleLogin() {
   const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value.trim();
@@ -374,10 +374,12 @@ function handleLogin() {
     return;
   }
 
-  // Здесь будет реальная проверка
-  alert(`Welcome back, ${email}! (This would redirect to dashboard.)`);
-  // window.location.href = 'wofes-ai-chat.html'; // для теста
+  // Можно оставить или убрать — как хочешь
+  // alert(`Welcome back, ${email}!`);
+
+  // ПЕРЕХОД В ЧАТ
+  window.location.href = 'wofes-ai-chat.html';
 }
 </script>
 </body>
-</html>
+ </html>
