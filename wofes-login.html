@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOFES AI — Log In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100vh;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Montserrat', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Canvas background */
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Navigation */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 0 52px;
+    height: 72px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1.5px solid rgba(0,0,0,0.08);
+  }
+
+  .brand {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .nav-socials {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .social-circle {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: 2px solid #000;
+    background: rgba(255,255,255,0.9);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+    color: #000;
+    transition: all 0.22s ease;
+    flex-shrink: 0;
+  }
+  .social-circle:hover {
+    background: #000;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  }
+  .social-circle svg {
+    width: 17px; height: 17px;
+    fill: currentColor;
+    display: block;
+  }
+
+  /* Page */
+  .page {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 100px 24px 60px;
+  }
+
+  /* Card */
+  .card {
+    width: 100%; max-width: 440px;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 2px solid #000;
+    border-radius: 4px;
+    padding: 52px 40px 44px;
+    animation: riseIn 0.65s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  /* Heading */
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(58px, 10vw, 78px);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #000;
+    line-height: 0.85;
+    margin-bottom: 16px;
+  }
+
+  .separator {
+    width: 100%; height: 3px;
+    background: #000; border-radius: 2px;
+    margin-bottom: 36px;
+  }
+
+  /* Form */
+  .field {
+    margin-bottom: 24px;
+    animation: riseIn 0.5s ease both;
+  }
+  .field:nth-child(1) { animation-delay: 0.15s; }
+  .field:nth-child(2) { animation-delay: 0.25s; }
+
+  .field-label {
+    display: block;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px; font-weight: 800;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: #000; margin-bottom: 8px;
+  }
+
+  .field-input {
+    width: 100%;
+    background: #fff;
+    border: 2px solid #000;
+    border-radius: 100px;
+    padding: 16px 22px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px; font-weight: 600;
+    color: #000; outline: none;
+    transition: all 0.2s ease;
+    -webkit-appearance: none;
+  }
+  .field-input::placeholder { color: #bbb; font-weight: 500; }
+  .field-input:focus {
+    border-color: #000;
+    box-shadow: 0 0 0 3px rgba(0,0,0,0.08);
+  }
+
+  /* Options row */
+  .options-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 32px;
+    font-size: 12px;
+    font-weight: 600;
+    animation: riseIn 0.5s 0.35s ease both;
+  }
+
+  .checkbox-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .checkbox-wrap input[type="checkbox"] {
+    width: 16px; height: 16px;
+    border: 2px solid #000;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+
+  .forgot-link {
+    color: #000;
+    text-decoration: none;
+    font-weight: 700;
+    border-bottom: 1px solid #000;
+    padding-bottom: 1px;
+  }
+  .forgot-link:hover { opacity: 0.7; }
+
+  /* Submit button */
+  .btn-submit {
+    width: 100%;
+    background: #000; color: #fff;
+    border: 2.5px solid #000;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px; font-weight: 800;
+    letter-spacing: 2.5px; text-transform: uppercase;
+    padding: 18px 32px; border-radius: 100px;
+    cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    gap: 10px; transition: all 0.22s ease;
+    animation: riseIn 0.5s 0.45s ease both;
+  }
+  .btn-submit:hover {
+    background: #1a1a1a;
+    box-shadow: 0 10px 36px rgba(0,0,0,0.2);
+    transform: translateY(-2px);
+  }
+  .btn-submit:active { transform: translateY(0); box-shadow: none; }
+  .btn-submit .arrow { font-size: 18px; transition: transform 0.2s; }
+  .btn-submit:hover .arrow { transform: translateX(4px); }
+
+  /* Sign up link */
+  .signup-row {
+    margin-top: 28px; text-align: center;
+    animation: riseIn 0.5s 0.55s ease both;
+  }
+  .signup-row p {
+    font-size: 13px; font-weight: 600; color: #888;
+  }
+  .signup-row a {
+    color: #000; font-weight: 800; text-decoration: none; position: relative;
+  }
+  .signup-row a::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+    height: 1.5px; background: #000;
+    transform: scaleX(0); transform-origin: left; transition: transform 0.22s;
+  }
+  .signup-row a:hover::after { transform: scaleX(1); }
+
+  /* Animation */
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 560px) {
+    nav { padding: 0 20px; }
+    .brand { font-size: 13px; letter-spacing: 2px; }
+    .social-circle { width: 36px; height: 36px; }
+    .social-circle svg { width: 15px; height: 15px; }
+    .card { padding: 40px 24px 36px; }
+    .card-title { font-size: 58px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="brand">WOFES AI V3</a>
+  <div class="nav-socials">
+    <a href="https://x.com/WFStudio" class="social-circle" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.91-5.622Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"/></svg>
+    </a>
+    <a href="https://t.me/WFStudio_News" class="social-circle" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+    </a>
+  </div>
+</nav>
+
+<!-- PAGE -->
+<div class="page">
+  <div class="card">
+    <div class="card-title">Log in</div>
+    <div class="separator"></div>
+
+    <form id="loginForm" onsubmit="event.preventDefault(); handleLogin()">
+      <div class="field">
+        <label class="field-label" for="email">Email or username</label>
+        <input class="field-input" type="text" id="email" placeholder="Enter your email or username" autocomplete="username">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="password">Password</label>
+        <input class="field-input" type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <div class="options-row">
+        <label class="checkbox-wrap">
+          <input type="checkbox" id="remember"> Remember me
+        </label>
+        <a href="#" class="forgot-link">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="btn-submit">
+        <span class="btn-text">Log in</span>
+        <span class="arrow">→</span>
+      </button>
+    </form>
+
+    <div class="signup-row">
+      <p>Don't have an account? <a href="wofes-register.html">Sign up</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Анимированный фон с линиями (как на главной)
+(function() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, lines;
+  const mouse = { x: -999, y: -999 };
+
+  document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  document.addEventListener('mouseleave', () => { mouse.x = -999; mouse.y = -999; });
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    init();
+  }
+
+  class Line {
+    constructor(i, total) { this.i = i; this.total = total; this.reset(true); }
+    reset(initial) {
+      this.baseY = (H / (this.total + 1)) * (this.i + 1);
+      this.speed = 0.35 + Math.random() * 0.3;
+      this.amp = 15 + Math.random() * 28;
+      this.freq = 0.003 + Math.random() * 0.004;
+      this.phase = Math.random() * Math.PI * 2;
+      this.phaseSpd = 0.006 + Math.random() * 0.008;
+      this.alpha = 0.06 + Math.random() * 0.09;
+      this.lw = 0.5 + Math.random() * 0.7;
+      this.offsetX = initial ? Math.random() * W : -50;
+    }
+    update() {
+      this.offsetX += this.speed;
+      this.phase += this.phaseSpd;
+      if (this.offsetX > W + 100) this.reset(false);
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.lineWidth = this.lw;
+      ctx.strokeStyle = `rgba(0,0,0,${this.alpha})`;
+      const steps = 180;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        const px = t * W;
+        let py = this.baseY
+          + Math.sin(px * this.freq + this.phase) * this.amp
+          + Math.sin(px * this.freq * 2.3 + this.phase * 1.4) * (this.amp * 0.35);
+        const dx = px - mouse.x, dy = py - mouse.y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 120) py += (dy / d) * (1 - d / 120) * 22;
+        k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function init() {
+    const n = Math.max(20, Math.floor(H / 35));
+    lines = Array.from({ length: n }, (_, i) => new Line(i, n));
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    lines.forEach(l => { l.update(); l.draw(); });
+    requestAnimationFrame(tick);
+  }
+
+  resize();
+  tick();
+  window.addEventListener('resize', resize);
+})();
+
+// Простая обработка логина
+function handleLogin() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value.trim();
+
+  if (!email || !password) {
+    alert('Please enter both email/username and password.');
+    return;
+  }
+
+  // Здесь будет реальная проверка
+  alert(`Welcome back, ${email}! (This would redirect to dashboard.)`);
+  // window.location.href = 'wofes-ai-chat.html'; // для теста
+}
+</script>
+</body>
+</html>

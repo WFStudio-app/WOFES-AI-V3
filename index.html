@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOFES AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100vh;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Montserrat', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ── CANVAS BACKGROUND ───────────────────────────────── */
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── NAV ─────────────────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 0 52px;
+    height: 72px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1.5px solid rgba(0,0,0,0.08);
+  }
+
+  .brand {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #000;
+    text-decoration: none;
+  }
+
+  .nav-socials {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .social-circle {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: 2px solid #000;
+    background: rgba(255,255,255,0.9);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+    color: #000;
+    transition: all 0.22s ease;
+    flex-shrink: 0;
+  }
+  .social-circle:hover {
+    background: #000;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  }
+  .social-circle svg {
+    width: 17px; height: 17px;
+    fill: currentColor;
+    display: block;
+  }
+
+  /* ── HERO ────────────────────────────────────────────── */
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 24px 80px;
+    text-align: center;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(110px, 24vw, 240px);
+    font-weight: 400;
+    line-height: 0.85;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    color: #000;
+    margin-bottom: 28px;
+    animation: riseIn 0.7s cubic-bezier(0.22,1,0.36,1) both;
+    /* crisp text above canvas */
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .separator {
+    width: min(700px, 88vw);
+    height: 4px;
+    background: #000;
+    border-radius: 2px;
+    margin-bottom: 32px;
+    animation: widen 0.75s 0.18s cubic-bezier(0.22,1,0.36,1) both;
+    transform-origin: center;
+  }
+  @keyframes widen {
+    from { transform: scaleX(0); opacity: 0; }
+    to   { transform: scaleX(1); opacity: 1; }
+  }
+
+  .hero-desc {
+    max-width: 620px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(15px, 2.2vw, 21px);
+    font-weight: 700;
+    line-height: 1.65;
+    letter-spacing: 0.2px;
+    color: #111;
+    margin-bottom: 52px;
+    animation: riseIn 0.7s 0.28s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  /* ── BUTTONS ─────────────────────────────────────────── */
+  .hero-btns {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: riseIn 0.7s 0.4s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  .btn-start {
+    background: #000;
+    color: #fff;
+    border: 2.5px solid #000;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 18px 58px;
+    border-radius: 100px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.22s ease;
+  }
+  .btn-start:hover {
+    background: #1a1a1a;
+    box-shadow: 0 10px 36px rgba(0,0,0,0.22);
+    transform: translateY(-3px);
+  }
+  .btn-start:active { transform: translateY(0); box-shadow: none; }
+  .btn-start .arrow { font-size: 18px; transition: transform 0.2s; line-height: 1; }
+  .btn-start:hover .arrow { transform: translateX(4px); }
+
+  .btn-more {
+    background: rgba(255,255,255,0.9);
+    color: #000;
+    border: 2.5px solid #000;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 18px 48px;
+    border-radius: 100px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    transition: all 0.22s ease;
+  }
+  .btn-more:hover {
+    background: #f0f0f0;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.1);
+    transform: translateY(-3px);
+  }
+  .btn-more:active { transform: translateY(0); box-shadow: none; }
+
+  /* ── ANIMATIONS ──────────────────────────────────────── */
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(32px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── RESPONSIVE ──────────────────────────────────────── */
+  @media (max-width: 640px) {
+    nav { padding: 0 20px; }
+    .brand { font-size: 13px; letter-spacing: 2px; }
+    .social-circle { width: 36px; height: 36px; }
+    .social-circle svg { width: 15px; height: 15px; }
+    .hero-title { letter-spacing: 3px; }
+    .hero-btns { flex-direction: column; width: 100%; max-width: 300px; }
+    .btn-start, .btn-more { width: 100%; justify-content: center; padding: 16px 32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ANIMATED BACKGROUND -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="brand">WOFES AI V3</a>
+  <div class="nav-socials">
+    <!-- Twitter / X -->
+    <a href="#" class="social-circle" aria-label="Twitter">
+      <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.91-5.622Zm-1.161 17.52h1.833L7.084 4.126H5.117Z"/></svg>
+    </a>
+    <!-- Telegram -->
+    <a href="#" class="social-circle" aria-label="Telegram">
+      <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+    </a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <h1 class="hero-title">WOFES AI</h1>
+  <div class="separator"></div>
+  <p class="hero-desc">
+    This is a new generation neural network that will<br>
+    help with your tasks and whatever you want.
+  </p>
+  <div class="hero-btns">
+    <a href="#" class="btn-start">Start <span class="arrow">→</span></a>
+    <a href="#" class="btn-more">More detailed</a>
+  </div>
+</section>
+
+<script>
+// ── FLOWING LINES BACKGROUND ──────────────────────────────
+const canvas = document.getElementById('bgCanvas');
+const ctx    = canvas.getContext('2d');
+
+let W, H, lines, mouse = { x: -999, y: -999 };
+
+// Mouse tracking for interactive repulsion
+document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+document.addEventListener('mouseleave', () => { mouse.x = -999; mouse.y = -999; });
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  initLines();
+}
+
+// ── LINE DEFINITION ───────────────────────────────────────
+class Line {
+  constructor(index, total) {
+    this.index  = index;
+    this.total  = total;
+    this.reset(true);
+  }
+
+  reset(initial) {
+    // Base Y spread evenly + random offset
+    this.baseY  = (H / (this.total + 1)) * (this.index + 1);
+    this.y      = initial
+                  ? this.baseY + (Math.random() - 0.5) * 60
+                  : this.baseY + (Math.random() - 0.5) * 60;
+
+    // Speed — all moving rightward together, slightly different rates
+    this.speed  = 0.4 + Math.random() * 0.35;
+
+    // Wave properties — gentle, varying per line
+    this.amp    = 18 + Math.random() * 32;
+    this.freq   = 0.003 + Math.random() * 0.004;
+    this.phase  = Math.random() * Math.PI * 2;
+    this.phaseSpeed = 0.006 + Math.random() * 0.008;
+
+    // Opacity
+    this.alpha  = 0.06 + Math.random() * 0.1;
+
+    // Line width
+    this.width  = 0.6 + Math.random() * 0.8;
+
+    // Offset X (lines start staggered off-screen left)
+    this.offsetX = initial ? Math.random() * W : -50;
+
+    // Color — subtle warm black
+    const g = Math.floor(Math.random() * 30);
+    this.color  = `rgba(${g},${g},${g},`;
+  }
+
+  update() {
+    this.offsetX  += this.speed;
+    this.phase    += this.phaseSpeed;
+
+    // Reset when fully off right edge
+    if (this.offsetX > W + 100) this.reset(false);
+  }
+
+  draw() {
+    ctx.beginPath();
+    ctx.lineWidth   = this.width;
+    ctx.strokeStyle = this.color + this.alpha + ')';
+
+    const steps = 220;
+    for (let i = 0; i <= steps; i++) {
+      const t  = i / steps;
+      const px = t * W;
+
+      // Sine wave y offset
+      let py = this.baseY
+             + Math.sin(px * this.freq + this.phase) * this.amp
+             + Math.sin(px * this.freq * 2.3 + this.phase * 1.4) * (this.amp * 0.35);
+
+      // Mouse repulsion — lines bend away slightly
+      const dx = px - mouse.x;
+      const dy = py - mouse.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 140) {
+        const force = (1 - dist / 140) * 28;
+        py += (dy / dist) * force;
+      }
+
+      if (i === 0) ctx.moveTo(px, py);
+      else         ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+}
+
+function initLines() {
+  const count = Math.max(22, Math.floor(H / 38));
+  lines = Array.from({ length: count }, (_, i) => new Line(i, count));
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  lines.forEach(l => { l.update(); l.draw(); });
+  requestAnimationFrame(animate);
+}
+
+resize();
+animate();
+window.addEventListener('resize', resize);
+</script>
+
+</body>
+</html>

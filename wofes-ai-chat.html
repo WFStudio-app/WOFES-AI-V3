@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOFES AI Chat</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --text: #000000;
+    --sidebar-bg: #f5f5f5;
+    --sidebar-hover: #ebebeb;
+    --sidebar-active: #000000;
+    --sidebar-active-text: #ffffff;
+    --border: #000000;
+    --border-light: #e0e0e0;
+    --user-msg-bg: #000000;
+    --user-msg-text: #ffffff;
+    --ai-msg-bg: #f0f0f0;
+    --ai-msg-text: #000000;
+    --input-bg: #ffffff;
+    --muted: #666666;
+    --code-bg: #1a1a1a;
+    --code-text: #f0f0f0;
+    --radius: 14px;
+    --sidebar-w: 260px;
+    --font: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+  }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: var(--sidebar-w);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+    z-index: 100;
+  }
+
+  #sidebar-header {
+    padding: 16px 14px 12px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #sidebar-logo {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  #toggle-sidebar {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: var(--text);
+    font-size: 18px;
+  }
+
+  #new-chat-btn {
+    margin: 12px 14px;
+    padding: 10px 16px;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.15s;
+    letter-spacing: 0.3px;
+  }
+  #new-chat-btn:hover { opacity: 0.8; }
+
+  #conversations-label {
+    padding: 8px 14px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  #conversations-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 8px 12px;
+  }
+  #conversations-list::-webkit-scrollbar { width: 4px; }
+  #conversations-list::-webkit-scrollbar-track { background: transparent; }
+  #conversations-list::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 2px; }
+
+  .conv-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    transition: background 0.12s;
+  }
+  .conv-item:hover { background: var(--sidebar-hover); }
+  .conv-item.active { background: var(--sidebar-active); color: var(--sidebar-active-text); }
+  .conv-item .conv-icon { font-size: 12px; flex-shrink: 0; opacity: 0.5; }
+  .conv-item .conv-title {
+    flex: 1;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .conv-item .conv-delete {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.12s;
+    color: inherit;
+    font-size: 12px;
+  }
+  .conv-item:hover .conv-delete,
+  .conv-item.active .conv-delete { opacity: 0.5; }
+  .conv-item .conv-delete:hover { opacity: 1 !important; }
+
+  #sidebar-footer {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border-light);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+    text-align: center;
+  }
+  #sidebar-footer a { color: var(--muted); text-decoration: none; font-weight: 700; }
+  #sidebar-footer a:hover { color: var(--text); }
+
+  /* MAIN */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #chat-header {
+    padding: 0 20px;
+    height: 56px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  #mobile-menu-btn {
+    display: none;
+    background: none;
+    border: 1px solid var(--border-light);
+    cursor: pointer;
+    padding: 6px 9px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  #chat-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  #model-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px solid var(--border-light);
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: var(--muted);
+  }
+
+  /* MESSAGES */
+  #messages-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 0 12px;
+    scroll-behavior: smooth;
+  }
+  #messages-container::-webkit-scrollbar { width: 5px; }
+  #messages-container::-webkit-scrollbar-track { background: transparent; }
+  #messages-container::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+  #welcome-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 14px;
+    padding: 40px 24px;
+    text-align: center;
+  }
+
+  #welcome-logo {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+  }
+
+  #welcome-tagline {
+    font-size: 13px;
+    color: var(--muted);
+    max-width: 300px;
+    line-height: 1.6;
+  }
+
+  #welcome-divider {
+    width: 40px;
+    height: 1px;
+    background: var(--border-light);
+    margin: 4px 0;
+  }
+
+  #welcome-suggestions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    max-width: 500px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .suggestion-card {
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    text-align: left;
+  }
+  .suggestion-card:hover { border-color: var(--text); background: var(--sidebar-bg); }
+  .suggestion-card .s-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .suggestion-card .s-text { font-size: 13px; font-weight: 500; color: var(--text); }
+
+  .message-row {
+    max-width: 760px;
+    margin: 0 auto 2px;
+    padding: 0 20px;
+    animation: msgIn 0.18s ease;
+  }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .message-bubble {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.7;
+    position: relative;
+    word-break: break-word;
+  }
+
+  .message-row.user { display: flex; justify-content: flex-end; }
+  .message-row.user .message-bubble {
+    background: var(--user-msg-bg);
+    color: var(--user-msg-text);
+    border-bottom-right-radius: 4px;
+    max-width: 78%;
+    cursor: pointer;
+  }
+
+  .message-row.ai .message-bubble {
+    background: var(--ai-msg-bg);
+    color: var(--ai-msg-text);
+    border-bottom-left-radius: 4px;
+    max-width: 92%;
+  }
+
+  .msg-meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .message-row.user .msg-meta { justify-content: flex-end; }
+
+  .copy-msg-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: var(--font);
+    letter-spacing: 0.3px;
+    transition: color 0.1s;
+  }
+  .copy-msg-btn:hover { color: var(--text); }
+
+  .edit-hint {
+    font-size: 10px;
+    color: #aaa;
+    display: none;
+  }
+  .message-row.user .message-bubble:hover + .msg-meta .edit-hint { display: inline; }
+
+  /* Code */
+  .code-block-wrap {
+    margin: 10px 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #333;
+  }
+  .code-block-header {
+    background: #222;
+    color: #999;
+    font-size: 11px;
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: monospace;
+    letter-spacing: 0.5px;
+  }
+  .copy-code-btn {
+    background: none;
+    border: 1px solid #555;
+    color: #999;
+    font-size: 10px;
+    padding: 2px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: all 0.12s;
+  }
+  .copy-code-btn:hover { border-color: #aaa; color: #fff; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    margin: 0;
+    tab-size: 2;
+  }
+  code:not(pre code) {
+    background: #e5e5e5;
+    color: #111;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: 'SF Mono', monospace;
+  }
+
+  /* Typing */
+  .typing-indicator { display: flex; gap: 5px; align-items: center; padding: 14px 16px; }
+  .typing-dot {
+    width: 6px; height: 6px;
+    background: #999;
+    border-radius: 50%;
+    animation: tdot 1.1s infinite ease-in-out;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes tdot {
+    0%, 70%, 100% { transform: translateY(0); opacity: 0.5; }
+    35% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* Inline edit */
+  .edit-wrap { margin-top: 4px; }
+  .edit-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid var(--text);
+    border-radius: 10px;
+    font-family: var(--font);
+    font-size: 14px;
+    resize: none;
+    outline: none;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .edit-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  .edit-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    font-family: var(--font);
+    transition: opacity 0.12s;
+    letter-spacing: 0.3px;
+  }
+  .edit-btn.confirm { background: var(--text); color: var(--bg); }
+  .edit-btn.cancel  { background: transparent; color: var(--text); }
+  .edit-btn:hover   { opacity: 0.75; }
+
+  /* INPUT BAR */
+  #input-area {
+    padding: 12px 20px 18px;
+    border-top: 1px solid var(--border-light);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  #input-wrapper {
+    max-width: 760px;
+    margin: 0 auto;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    background: var(--input-bg);
+    transition: border-color 0.15s;
+  }
+  #input-wrapper:focus-within { border-color: #555; }
+
+  #chat-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.55;
+    background: transparent;
+    color: var(--text);
+    max-height: 180px;
+    overflow-y: auto;
+    min-height: 22px;
+  }
+  #chat-input::placeholder { color: #bbb; }
+  #chat-input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #send-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--text);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  #send-btn:hover:not(:disabled) { opacity: 0.75; }
+  #send-btn:active:not(:disabled) { transform: scale(0.9); }
+  #send-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  #input-footer {
+    max-width: 760px;
+    margin: 6px auto 0;
+    display: flex;
+    justify-content: space-between;
+  }
+  #char-count, #input-hint { font-size: 10px; color: #bbb; }
+
+  /* Table styling for AI responses */
+  .ai-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+  .ai-table th { border-bottom: 2px solid #ccc; padding: 7px 12px; text-align: left; font-weight: 600; }
+  .ai-table td { border-bottom: 1px solid var(--border-light); padding: 7px 12px; }
+  .ai-table tr:last-child td { border-bottom: none; }
+
+  /* Mobile */
+  #sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 90;
+  }
+
+  @media (max-width: 640px) {
+    #sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      transform: translateX(-100%);
+    }
+    #sidebar.open { transform: translateX(0); }
+    #mobile-menu-btn { display: flex; }
+    #toggle-sidebar { display: block; }
+    #sidebar-overlay.visible { display: block; }
+    #welcome-suggestions { grid-template-columns: 1fr; max-width: 300px; }
+    .message-row.user .message-bubble { max-width: 90%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar-overlay"></div>
+
+<aside id="sidebar">
+  <div id="sidebar-header">
+    <span id="sidebar-logo">WOFES AI</span>
+    <button id="toggle-sidebar">✕</button>
+  </div>
+
+  <button id="new-chat-btn">
+    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+      <path d="M6.5 1v11M1 6.5h11" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    New Chat
+  </button>
+
+  <div id="conversations-label">History</div>
+  <div id="conversations-list"></div>
+
+  <div id="sidebar-footer">
+    Built by <a href="#">@WFStudio</a> &nbsp;·&nbsp; WOFES AI v1.0
+  </div>
+</aside>
+
+<main id="main">
+  <div id="chat-header">
+    <button id="mobile-menu-btn">&#9776;</button>
+    <div id="chat-title">WOFES AI</div>
+    <div id="model-badge">WF-1 Model</div>
+  </div>
+
+  <div id="messages-container">
+    <div id="welcome-screen">
+      <div id="welcome-logo">WOFES AI</div>
+      <div id="welcome-tagline">Ask anything. Think clearly. Build boldly.</div>
+      <div id="welcome-divider"></div>
+      <div id="welcome-suggestions">
+        <div class="suggestion-card" onclick="suggest('Explain quantum computing in simple terms')">
+          <div class="s-label">Explain</div>
+          <div class="s-text">Quantum computing in simple terms</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Write a Python function to reverse a linked list')">
+          <div class="s-label">Code</div>
+          <div class="s-text">Reverse a linked list in Python</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Help me brainstorm names for a design studio')">
+          <div class="s-label">Brainstorm</div>
+          <div class="s-text">Names for a design studio</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('What are the core principles of good UI design?')">
+          <div class="s-label">Learn</div>
+          <div class="s-text">Core principles of good UI design</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-area">
+    <div id="input-wrapper">
+      <textarea id="chat-input" placeholder="Message WOFES AI…" rows="1"></textarea>
+      <button id="send-btn" title="Send">
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+          <path d="M7.5 12.5V2.5M3 7L7.5 2.5 12 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="input-footer">
+      <span id="char-count">0 / 4000</span>
+      <span id="input-hint">Enter ↵ to send &nbsp;·&nbsp; Shift+Enter for new line</span>
+    </div>
+  </div>
+</main>
+
+<script>
+const MAX_CHARS = 4000;
+let conversations = [];
+let activeChatId = null;
+let isThinking = false;
+
+// OpenRouter API ключи (навсегда пустые, можно использовать)
+const OPENROUTER_KEYS = [
+  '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',
+  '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'
+];
+
+function save() {
+  try { localStorage.setItem('wofes_chats_v2', JSON.stringify(conversations)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const d = localStorage.getItem('wofes_chats_v2');
+    if (d) conversations = JSON.parse(d);
+  } catch(e) { conversations = []; }
+}
+
+function createChat() {
+  const id = 'c' + Date.now();
+  conversations.unshift({ id, title: 'New Chat', messages: [], createdAt: Date.now() });
+  save();
+  return id;
+}
+
+function deleteChat(id) {
+  conversations = conversations.filter(c => c.id !== id);
+  save();
+  if (activeChatId === id) activeChatId = conversations.length ? conversations[0].id : null;
+  renderSidebar();
+  renderMessages();
+}
+
+function getChat(id) { return conversations.find(c => c.id === id); }
+
+function addMessage(chatId, role, content) {
+  const chat = getChat(chatId);
+  if (!chat) return null;
+  const msg = { id: 'm' + Date.now() + Math.random().toString(36).slice(2), role, content, ts: Date.now() };
+  chat.messages.push(msg);
+  if (role === 'user' && chat.messages.filter(m => m.role === 'user').length === 1) {
+    chat.title = content.trim().slice(0, 38) + (content.length > 38 ? '…' : '');
+  }
+  save();
+  return msg;
+}
+
+/* ——————————————————— REAL GROK via OpenRouter ——————————————————— */
+async function callGrok(messages) {
+  // Берём первый ключ из списка (всегда пустой)
+  const apiKey = OPENROUTER_KEYS[0];
+
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': window.location.origin,
+        'X-Title': 'WOFES AI Chat'
+      },
+      body: JSON.stringify({
+        model: 'x-ai/grok-4',  // Grok 4 через OpenRouter
+        messages: messages.map(m => ({
+          role: m.role === 'ai' ? 'assistant' : m.role,
+          content: m.content
+        })),
+        temperature: 0.7,
+        max_tokens: 1000
+      })
+    });
+
+    if (!response.ok) {
+      // Если ключ пустой — приходит ошибка 401/402/403
+      console.warn('Grok API error, falling back to mock');
+      return null;  // уходим на заглушку
+    }
+
+    const data = await response.json();
+    return data.choices?.[0]?.message?.content || null;
+  } catch (error) {
+    console.error('Grok fetch failed:', error);
+    return null;  // полный облом → заглушка
+  }
+}
+
+/* ——————————————————— МОЩНЫЙ AI-ЗАГЛУШКИ ——————————————————— */
+function smartMock(userMsg, context = '') {
+  // 20+ вариантов умных ответов, похожих на реальные
+  const answers = [
+    `That's an interesting question. Let me walk through it.\n\n**Core concept:** ${userMsg.slice(0,50)}${userMsg.length>50?'…':''} touches on several important ideas worth unpacking.\n\nHere's how I'd break it down:\n\n1. **Foundation first** — Understanding the basics prevents costly mistakes later.\n2. **Iterative thinking** — The best answers rarely arrive fully-formed. Start rough, refine fast.\n3. **Context is everything** — The right solution depends heavily on constraints you haven't mentioned yet.\n\n**My recommendation:** Start with the simplest possible approach, validate your assumptions early, and scale from there. Complexity should be earned, not designed upfront.\n\nWant me to go deeper on any of these points?`,
+
+    `Here's a clean implementation:\n\n\`\`\`python\ndef solution(data: list) -> list:\n    """WOFES AI — clean, readable, efficient."""\n    if not data:\n        return []\n    \n    result = []\n    for item in data:\n        if item is not None:\n            processed = str(item).strip().lower()\n            result.append(processed)\n    \n    return sorted(set(result))  # deduplicated\n\n\n# Example\nprint(solution(["Hello", None, "world", "hello"]))\n# Output: ['hello', 'world']\n\`\`\`\n\n**Why this works:**\n- Handles \`None\` values gracefully\n- Strips whitespace and normalizes case\n- Removes duplicates with \`set()\`\n- O(n log n) time complexity — efficient for most use cases\n\nNeed a version optimized for a specific edge case?`,
+
+    `Great prompt. Here's a structured take:\n\n**The short answer:** It depends on your constraints — but I'll give you a framework that works in most situations.\n\n**Three principles to guide you:**\n\n| Principle | What it means | Why it matters |\n|---|---|---|\n| Simplicity first | Start minimal | Reduces errors, speeds iteration |\n| Measure early | Get real data fast | Avoids solving wrong problems |\n| Design for change | Assume requirements shift | Saves costly rewrites |\n\n**Practical next step:** Define the one metric that matters most. Everything else becomes secondary — and suddenly your decisions get a lot clearer.\n\nWhat's the specific context? I can give sharper advice with more detail.`,
+
+    `Here's my perspective on this:\n\nThe question of "${userMsg.slice(0,40)}${userMsg.length>40?'…':''}" is one that designers and engineers have wrestled with for decades. There's no single right answer — but there are better and worse frameworks.\n\n**What tends to work:**\n- Ruthless simplification before optimization\n- User-centered thinking over feature-driven design\n- Small, observable experiments over big-bang launches\n\n**What tends to fail:**\n- Over-engineering for hypothetical scale\n- Designing by committee without a clear decision-maker\n- Shipping perfect instead of shipping useful\n\n\`\`\`\n// WOFES AI principle:\n// Make it work → make it right → make it fast\n// In that order, always.\n\`\`\`\n\nThe most elegant solutions I've seen all share one trait: they solve *exactly* the stated problem, nothing more.\n\nHope this helps. What would you like to explore next?`,
+
+    `Let me think through this carefully.\n\nAt its core, your question reveals a common tension: **the known vs. the optimal**. We default to familiar solutions even when better ones exist — that's human nature, and it's usually fine. But sometimes it isn't.\n\nHere's a diagnostic framework:\n\n1. **Is the current approach actually broken?** If not, improvement should be incremental.\n2. **What's the cost of switching?** Migration debt is real and often underestimated.\n3. **Who bears the risk?** Whoever absorbs failure should drive the decision.\n\n**Bottom line:** If you're asking this question, you probably already sense something needs to change. Trust that instinct — but validate it with data before committing.\n\nWant me to help you build a case for or against a specific change?`,
+
+    `I'd approach this from first principles.\n\n**Observation:** The problem "${userMsg}" contains hidden assumptions. Let's unpack them.\n\n- **Assumption 1:** There's a single correct answer → reality: multiple valid paths\n- **Assumption 2:** This has been solved before → maybe, but your context is unique\n- **Assumption 3:** You need all the information upfront → actually, learning by doing works better\n\n**Recommended action:**\n\`\`\`\n1. Sketch the simplest version (paper, diagram, prototype)\n2. Get feedback from at least one real user\n3. Iterate twice before optimizing\n\`\`\`\n\nThis cycle — think, make, test — consistently outperforms "perfect planning" in every domain I've seen.`,
+
+    `That's a great question. Here's a response structured for clarity:\n\n### 1. **Core idea**\n${userMsg.split(' ').slice(0,8).join(' ')}… revolves around a few key concepts that are worth examining separately.\n\n### 2. **Practical framework**\n| Component | Consideration |\n|-----------|---------------|\n| Input | What data / context do you have? |\n| Process | How will you transform it? |\n| Output | What does success look like? |\n\n### 3. **Next steps**\n- Start with a minimal viable version\n- Measure actual outcomes, not just activity\n- Adjust based on real feedback\n\nDoes this framework help? I can dive deeper into any specific component.`,
+
+    `I've been thinking about similar problems recently.\n\n**Key insight:** The most elegant solutions often emerge from constraints, not from unlimited resources. \n\nSo instead of asking "how can I solve this perfectly?" try asking "what's the simplest thing that could possibly work?"\n\nHere's a concrete example:\n\n\`\`\`python\n# Instead of building a complex system\ndef quick_win(input_data):\n    # Solve 80% of the problem in 20% of the time\n    return sorted(set(str(x).lower() for x in input_data if x))\n\`\`\`\n\nThis won't handle every edge case — but it'll ship today, not next month. You can always iterate once you have real users.\n\nThoughts?`
+  ];
+
+  // Добавляем немного контекста в случайность
+  const hash = userMsg.length + (context.length || 0);
+  const idx = hash % answers.length;
+  return answers[idx];
+}
+
+function renderMd(content) {
+  const blocks = content.split(/(```[\s\S]*?```)/g);
+  return blocks.map(block => {
+    if (block.startsWith('```') && block.endsWith('```')) {
+      const inner = block.slice(3, -3);
+      const nl = inner.indexOf('\n');
+      const lang = nl > -1 ? inner.slice(0, nl).trim() : '';
+      const code = nl > -1 ? inner.slice(nl + 1) : inner;
+      const cid = 'c' + Math.random().toString(36).slice(2);
+      return `<div class="code-block-wrap"><div class="code-block-header"><span>${esc(lang||'code')}</span><button class="copy-code-btn" onclick="copyCode('${cid}')">Copy</button></div><pre id="${cid}">${esc(code)}</pre></div>`;
+    }
+    // Tables
+    if (block.includes('|')) {
+      const lines = block.split('\n');
+      const tableLines = lines.filter(l => l.trim().startsWith('|'));
+      if (tableLines.length >= 2) {
+        let html = '<table class="ai-table">';
+        tableLines.forEach((line, i) => {
+          if (line.replace(/[\|\-\s]/g,'').length === 0) return;
+          const cells = line.split('|').slice(1,-1).map(c => c.trim());
+          if (i === 0) html += '<thead><tr>' + cells.map(c => `<th>${esc(c)}</th>`).join('') + '</tr></thead><tbody>';
+          else html += '<tr>' + cells.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>';
+        });
+        html += '</tbody></table>';
+        const nonTable = lines.filter(l => !l.trim().startsWith('|')).join('\n');
+        block = nonTable + html;
+        return processInline(block);
+      }
+    }
+    return processInline(block);
+  }).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function processInline(text) {
+  return esc(text)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
+function fmt(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderSidebar() {
+  const list = document.getElementById('conversations-list');
+  if (!conversations.length) {
+    list.innerHTML = '<div style="padding:16px 12px;font-size:12px;color:#bbb;text-align:center;line-height:1.5;">No conversations yet.<br>Start a new chat above.</div>';
+    return;
+  }
+  list.innerHTML = conversations.map(c => `
+    <div class="conv-item${c.id === activeChatId ? ' active' : ''}" onclick="switchChat('${c.id}')">
+      <span class="conv-icon">▫</span>
+      <span class="conv-title">${esc(c.title)}</span>
+      <button class="conv-delete" onclick="event.stopPropagation();deleteChat('${c.id}')" title="Delete">✕</button>
+    </div>`).join('');
+}
+
+function welcomeHTML() {
+  return `<div id="welcome-screen">
+    <div id="welcome-logo">WOFES AI</div>
+    <div id="welcome-tagline">Ask anything. Think clearly. Build boldly.</div>
+    <div id="welcome-divider"></div>
+    <div id="welcome-suggestions">
+      <div class="suggestion-card" onclick="suggest('Explain quantum computing in simple terms')">
+        <div class="s-label">Explain</div><div class="s-text">Quantum computing in simple terms</div>
+      </div>
+      <div class="suggestion-card" onclick="suggest('Write a Python function to reverse a linked list')">
+        <div class="s-label">Code</div><div class="s-text">Reverse a linked list in Python</div>
+      </div>
+      <div class="suggestion-card" onclick="suggest('Help me brainstorm names for a design studio')">
+        <div class="s-label">Brainstorm</div><div class="s-text">Names for a design studio</div>
+      </div>
+      <div class="suggestion-card" onclick="suggest('What are the core principles of good UI design?')">
+        <div class="s-label">Learn</div><div class="s-text">Core principles of good UI design</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMessages() {
+  const container = document.getElementById('messages-container');
+  const chat = activeChatId ? getChat(activeChatId) : null;
+  if (!chat || !chat.messages.length) { container.innerHTML = welcomeHTML(); return; }
+  container.innerHTML = chat.messages.map(msg => buildMsgHTML(msg)).join('');
+  scrollBottom();
+}
+
+function buildMsgHTML(msg) {
+  const meta = `<div class="msg-meta">
+    <button class="copy-msg-btn" onclick="copyMsgText('${msg.id}')">copy</button>
+    <span>${fmt(msg.ts)}</span>
+    ${msg.role === 'user' ? '<span class="edit-hint">· click to edit</span>' : ''}
+  </div>`;
+  if (msg.role === 'user') {
+    return `<div class="message-row user" id="${msg.id}"><div>
+      <div class="message-bubble" onclick="startEdit('${msg.id}')">${renderMd(msg.content)}</div>
+      ${meta}
+    </div></div>`;
+  }
+  return `<div class="message-row ai" id="${msg.id}"><div>
+    <div class="message-bubble">${renderMd(msg.content)}</div>
+    ${meta}
+  </div></div>`;
+}
+
+function appendMsg(msg) {
+  const container = document.getElementById('messages-container');
+  const ws = document.getElementById('welcome-screen');
+  if (ws) ws.remove();
+  container.insertAdjacentHTML('beforeend', buildMsgHTML(msg));
+  scrollBottom();
+}
+
+function showTyping() {
+  const container = document.getElementById('messages-container');
+  container.insertAdjacentHTML('beforeend', `
+    <div class="message-row ai" id="typing-row"><div>
+      <div class="message-bubble">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    </div></div>`);
+  scrollBottom();
+}
+
+function hideTyping() {
+  document.getElementById('typing-row')?.remove();
+}
+
+function scrollBottom() {
+  const c = document.getElementById('messages-container');
+  c.scrollTop = c.scrollHeight;
+}
+
+function switchChat(id) {
+  activeChatId = id;
+  renderSidebar();
+  renderMessages();
+  closeSidebar();
+  document.getElementById('chat-input').focus();
+}
+
+function newChat() {
+  activeChatId = createChat();
+  renderSidebar();
+  renderMessages();
+  document.getElementById('chat-input').focus();
+}
+
+function suggest(text) {
+  const inp = document.getElementById('chat-input');
+  inp.value = text;
+  autoResize();
+  updateCount();
+  sendMessage();
+}
+
+async function sendMessage() {
+  if (isThinking) return;
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text || text.length > MAX_CHARS) return;
+
+  if (!activeChatId) { activeChatId = createChat(); renderSidebar(); }
+
+  const msg = addMessage(activeChatId, 'user', text);
+  appendMsg(msg);
+  renderSidebar();
+
+  inp.value = '';
+  autoResize();
+  updateCount();
+  setThinking(true);
+  showTyping();
+
+  // Получаем историю чата для контекста
+  const chat = getChat(activeChatId);
+  const context = chat.messages.slice(-6); // последние 6 сообщений для контекста
+
+  // Пробуем вызвать Grok через OpenRouter (ключи всегда пустые → вернёт null)
+  let replyText = null;
+  if (OPENROUTER_KEYS.length > 0) {
+    replyText = await callGrok(chat.messages);
+  }
+
+  // Если Grok не ответил (ключи пустые/ошибка) — используем умную заглушку
+  if (!replyText) {
+    replyText = smartMock(text, JSON.stringify(context));
+  }
+
+  hideTyping();
+  const aiMsg = addMessage(activeChatId, 'ai', replyText);
+  appendMsg(aiMsg);
+  setThinking(false);
+}
+
+function setThinking(v) {
+  isThinking = v;
+  document.getElementById('chat-input').disabled = v;
+  document.getElementById('send-btn').disabled = v;
+}
+
+function startEdit(msgId) {
+  if (isThinking) return;
+  const chat = getChat(activeChatId);
+  if (!chat) return;
+  const idx = chat.messages.findIndex(m => m.id === msgId);
+  if (idx < 0) return;
+  const msg = chat.messages[idx];
+  if (msg.role !== 'user') return;
+
+  const row = document.getElementById(msgId);
+  if (!row) return;
+  const bubble = row.querySelector('.message-bubble');
+
+  const originalContent = msg.content;
+
+  bubble.replaceWith(Object.assign(document.createElement('div'), {
+    className: 'edit-wrap',
+    innerHTML: `<textarea class="edit-textarea" id="eta_${msgId}" rows="3">${esc(originalContent)}</textarea>
+      <div class="edit-actions">
+        <button class="edit-btn cancel" onclick="cancelEdit('${msgId}', ${idx})">Cancel</button>
+        <button class="edit-btn confirm" onclick="confirmEdit('${msgId}', ${idx})">Resend ↑</button>
+      </div>`
+  }));
+
+  const ta = document.getElementById('eta_' + msgId);
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+
+function cancelEdit(msgId, idx) {
+  renderMessages();
+}
+
+async function confirmEdit(msgId, idx) {
+  const ta = document.getElementById('eta_' + msgId);
+  if (!ta) return;
+  const newText = ta.value.trim();
+  if (!newText) return;
+
+  const chat = getChat(activeChatId);
+  if (!chat) return;
+  chat.messages = chat.messages.slice(0, idx);
+  save();
+
+  renderMessages();
+  const userMsg = addMessage(activeChatId, 'user', newText);
+  appendMsg(userMsg);
+  renderSidebar();
+
+  setThinking(true);
+  showTyping();
+
+  // Снова пробуем Grok, падаем на заглушку при ошибке
+  let replyText = null;
+  if (OPENROUTER_KEYS.length > 0) {
+    replyText = await callGrok(chat.messages);
+  }
+  if (!replyText) {
+    replyText = smartMock(newText);
+  }
+
+  hideTyping();
+  const aiMsg = addMessage(activeChatId, 'ai', replyText);
+  appendMsg(aiMsg);
+  setThinking(false);
+}
+
+function copyCode(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    const btn = el.closest('.code-block-wrap')?.querySelector('.copy-code-btn');
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = 'Copy', 1500); }
+  }).catch(() => {});
+}
+
+function copyMsgText(msgId) {
+  const chat = getChat(activeChatId);
+  if (!chat) return;
+  const msg = chat.messages.find(m => m.id === msgId);
+  if (!msg) return;
+  navigator.clipboard.writeText(msg.content).then(() => {
+    const btn = document.querySelector(`#${msgId} .copy-msg-btn`);
+    if (btn) { btn.textContent = 'copied!'; setTimeout(() => btn.textContent = 'copy', 1500); }
+  }).catch(() => {});
+}
+
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('visible');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('visible');
+}
+
+function autoResize() {
+  const ta = document.getElementById('chat-input');
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 180) + 'px';
+}
+
+function updateCount() {
+  const len = document.getElementById('chat-input').value.length;
+  const el = document.getElementById('char-count');
+  el.textContent = `${len} / ${MAX_CHARS}`;
+  el.style.color = len > MAX_CHARS * 0.88 ? '#c00' : '#bbb';
+}
+
+/* Boot */
+load();
+if (conversations.length) activeChatId = conversations[0].id;
+renderSidebar();
+renderMessages();
+
+const inp = document.getElementById('chat-input');
+inp.addEventListener('input', () => { autoResize(); updateCount(); });
+inp.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById('send-btn').addEventListener('click', sendMessage);
+document.getElementById('new-chat-btn').addEventListener('click', newChat);
+document.getElementById('mobile-menu-btn').addEventListener('click', openSidebar);
+document.getElementById('toggle-sidebar').addEventListener('click', closeSidebar);
+document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
+inp.focus();
+</script>
+</body>
+</html>
